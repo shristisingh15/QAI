@@ -1,5 +1,7 @@
 // src/lib/openai.ts
-import fetch from "node-fetch"; // optional if Node<18. Node 18+ has global fetch.
+// Use the global fetch available on Node 18+ (Vercel uses Node 18+ by default).
+// If your runtime is older than Node 18, switch to `undici` or node-fetch v2.
+
 const OPENAI_KEY = process.env.OPENAI_API_KEY;
 
 if (!OPENAI_KEY) {
@@ -9,6 +11,7 @@ if (!OPENAI_KEY) {
 export async function callOpenAI(prompt: string) {
   if (!OPENAI_KEY) throw new Error("OPENAI_API_KEY not configured on server.");
 
+  // Use global fetch — TypeScript may need lib/dom in tsconfig (see instructions below).
   const res = await fetch("https://api.openai.com/v1/chat/completions", {
     method: "POST",
     headers: {
@@ -16,7 +19,7 @@ export async function callOpenAI(prompt: string) {
       Authorization: `Bearer ${OPENAI_KEY}`,
     },
     body: JSON.stringify({
-      model: "gpt-4o-mini", // change to a model you have access to (or gpt-4o, gpt-4, gpt-3.5-turbo)
+      model: "gpt-4o-mini", // change to a model you have access to
       messages: [
         { role: "system", content: "You are a helpful assistant that converts requirements and documents into structured test scenarios. Return only valid JSON (an array) unless explicitly asked otherwise." },
         { role: "user", content: prompt },

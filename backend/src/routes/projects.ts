@@ -1,3 +1,4 @@
+// src/routes/projects.ts
 import { Router } from "express";
 import multer from "multer";
 import OpenAI from "openai";
@@ -415,7 +416,6 @@ ${bpListStr}
   }
 });
 
-
 //
 // POST /projects/:id/generate-scenarios
 // - body: { bpIds: string[], prompt?: string }
@@ -465,7 +465,60 @@ projectsRouter.post("/:id/generate-scenarios", upload.none(), async (req, res) =
       return cleaned.slice(0, 200000);
     }
 
-    const docText = latestFile ? await extractTextFromBuffer(latestFile.data, latestFile.filename, latestFile.mimetype) : "";
+    // Convert various binary-like shapes (MongoDB Binary, ArrayBuffer, Uint8Array, Buffer, base64) -> Node Buffer
+    function toBuffer(value: any): Buffer {
+      if (Buffer.isBuffer(value)) return value;
+
+      // MongoDB BSON Binary or wrapper: often has .buffer which may be ArrayBuffer or Buffer
+      if (value && typeof value === "object") {
+        const maybeBuffer = (value as any).buffer ?? (value as any)._buffer ?? (value as any).data;
+        if (maybeBuffer) {
+          if (Buffer.isBuffer(maybeBuffer)) return maybeBuffer;
+          if (maybeBuffer instanceof ArrayBuffer) return Buffer.from(new Uint8Array(maybeBuffer));
+          if (maybeBuffer instanceof Uint8Array) return Buffer.from(maybeBuffer);
+        }
+
+        // Some Binary wrappers support toString('base64')
+        try {
+          const base64 = (value as any).toString("base64");
+          if (typeof base64 === "string" && base64.length > 0) {
+            return Buffer.from(base64, "base64");
+          }
+        } catch {
+          // ignore
+        }
+
+        // If it's already an ArrayBuffer-like
+        if ((value as ArrayBuffer).byteLength !== undefined) {
+          return Buffer.from(new Uint8Array(value as ArrayBuffer));
+        }
+
+        if (value instanceof Uint8Array) {
+          return Buffer.from(value);
+        }
+      }
+
+      // Strings -> utf8
+      if (typeof value === "string") {
+        return Buffer.from(value, "utf8");
+      }
+
+      throw new Error("Unable to convert value to Buffer");
+    }
+
+    // SAFE: convert latestFile.data to Buffer before passing to extractTextFromBuffer
+    let docText = "";
+    if (latestFile) {
+      try {
+        const fileBuffer = toBuffer((latestFile as any).data);
+        docText = await extractTextFromBuffer(fileBuffer, latestFile.filename, latestFile.mimetype);
+      } catch (err: any) {
+        console.warn("Could not convert latestFile.data to Buffer, falling back to empty docText:", err?.message || err);
+        docText = "";
+      }
+    } else {
+      docText = "";
+    }
 
     // build LLM prompt
     const bpLines = bps
