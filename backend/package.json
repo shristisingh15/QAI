@@ -3,11 +3,11 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "seed": "tsx src/seed.ts",
-    "dev": "tsx watch src/server.ts",
-    "build": "tsc -p tsconfig.json",
-    "start": "node dist/server.js"
-  },
+  "seed": "tsx src/seed.ts",
+  "dev": "tsx watch src/server.ts",
+  "build": "tsc -p tsconfig.json",
+  "start": "node dist/server.js"
+},
   "dependencies": {
     "cors": "^2.8.5",
     "dotenv": "^16.6.1",
@@ -19,6 +19,7 @@
     "multer": "^2.0.2",
     "openai": "^5.19.1",
     "pdf-parse-fixed": "^1.1.1",
+    "serverless-http": "^4.0.0",
     "zod": "^3.25.76"
   },
   "devDependencies": {
