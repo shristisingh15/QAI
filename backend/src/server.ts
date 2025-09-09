@@ -11,7 +11,7 @@ import { projectsRouter } from "./routes/projects";
 
 const app = express();
 app.use(helmet());
-app.use(cors({ origin: ["http://localhost:5173"], credentials: true }));
+app.use(cors({ origin: ["http://localhost:5173","https://qai-pi.vercel.app"], credentials: true }));
 app.use(express.json());
 app.use("/debug", debugRouter);
 app.use("/projects", projectsRouter); 
